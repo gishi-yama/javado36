@@ -1,0 +1,180 @@
+// What the price list comes to, one case at a time. Checked by the compiler, so
+// `mvn test` is not what finds a row that no longer prices the way the list does —
+// the build is.
+//
+// `souther examples src/main/souther/写真館/*.sou` says how much of the model they cover.
+examples for com.example.写真館
+
+example quoteKinenShootingFee
+    | "個人撮影は基本1ポーズ" :
+        (1, 0) -> Yen(13200)
+    | "2人以上は団体料金" :
+        (2, 0) -> Yen(19800)
+    | "個人撮影に追加カット2つ" :
+        (1, 2) -> Yen(24200)
+    | "人数0人は人数ではない" :
+        (0, 0) -> InvalidHeadcount
+    | "追加カットが負の数は追加カットではない" :
+        (1, -1) -> InvalidCutCount
+
+example quoteBridalShootingFee
+    | "2人までは通常料金" :
+        (2, 0) -> Yen(22000)
+    | "3人以上は団体料金" :
+        (3, 0) -> Yen(24200)
+    | "1人に追加カット1つ" :
+        (1, 1) -> Yen(27500)
+    | "人数0人は人数ではない" :
+        (0, 0) -> InvalidHeadcount
+    | "追加カットが負の数は追加カットではない" :
+        (1, -1) -> InvalidCutCount
+
+example quoteCertificateShootingFee
+    | "リクルート・各種証明写真" :
+        (Recruit) -> Yen(4400)
+    | "小学校・幼稚園受験用は割高" :
+        (ExamSchool) -> Yen(5500)
+    | "ポーズ証明写真は独自料金" :
+        (PoseCertificate) -> Yen(8800)
+
+example quoteCertificateDeliverySurcharge
+    | "5日間仕上げは追加料金なし" :
+        (Standard5Days) -> Yen(0)
+    | "翌日仕上げ" :
+        (NextDayDelivery) -> Yen(1100)
+    | "当日仕上げ" :
+        (SameDayDelivery) -> Yen(2200)
+
+example quoteExamFamilyDeliverySurcharge
+    | "2週間仕上げは追加料金なし" :
+        (TwoWeeks) -> Yen(0)
+    | "1週間仕上げ" :
+        (OneWeek) -> Yen(2200)
+    | "3日仕上げ" :
+        (ThreeDays) -> Yen(4400)
+    | "翌日17時仕上げ" :
+        (NextDay17) -> Yen(6600)
+
+example quotePortraitShootingFee
+    | "基本ポーズのみ" :
+        (0) -> Yen(13200)
+    | "基本ポーズに追加カット1つ" :
+        (1) -> Yen(18700)
+    | "追加カットが負の数は追加カットではない" :
+        (-1) -> InvalidCutCount
+
+example quotePortraitDeliverySurcharge
+    | "2週間仕上げ" :
+        (TwoWeeksPortrait) -> Yen(0)
+    | "1週間仕上げ" :
+        (OneWeekPortrait) -> Yen(2200)
+    | "3日間仕上げ" :
+        (ThreeDaysPortrait) -> Yen(4400)
+    | "翌日仕上げ" :
+        (NextDayPortrait) -> Yen(6600)
+    | "当日仕上げは最速の納期" :
+        (SameDayPortrait) -> Yen(8800)
+
+example quotePrintFee
+    | "L判1枚" :
+        (LPrint, 1) -> Yen(3300)
+    | "四ツ切3枚" :
+        (Yotsugiri, 3) -> Yen(23100)
+    | "六ツ切1枚" :
+        (Mutsugiri, 1) -> Yen(6600)
+    | "八ツ切1枚" :
+        (Yatsugiri, 1) -> Yen(6050)
+    | "2L判1枚" :
+        (TwoLPrint, 1) -> Yen(4180)
+    | "0枚は注文ではない" :
+        (LPrint, 0) -> InvalidQuantity
+
+example quoteCertificatePrintFee
+    | "7×5cm以内1枚" :
+        (Within7x5, 1) -> Yen(880)
+    | "9×6cm以内4枚" :
+        (Within9x6, 4) -> Yen(5280)
+    | "0枚は注文ではない" :
+        (Within7x5, 0) -> InvalidQuantity
+
+example quoteMountFee
+    | "1ポーズ片面、ベージュ、四ツ切" :
+        (Beige, OnePose, Yotsugiri) -> Yen(2420)
+    | "1ポーズ片面、ベージュ、六ツ切" :
+        (Beige, OnePose, Mutsugiri) -> Yen(1760)
+    | "1ポーズ片面、ベージュ、八ツ切" :
+        (Beige, OnePose, Yatsugiri) -> Yen(1760)
+    | "1ポーズ片面、ベージュ、2L判" :
+        (Beige, OnePose, TwoLPrint) -> Yen(1540)
+    | "1ポーズ片面、ベージュ、L判" :
+        (Beige, OnePose, LPrint) -> Yen(550)
+    | "2ポーズ2面、ベージュ、四ツ切" :
+        (Beige, TwoPoses, Yotsugiri) -> Yen(3190)
+    | "2ポーズ2面、ベージュ、六ツ切" :
+        (Beige, TwoPoses, Mutsugiri) -> Yen(1980)
+    | "2ポーズ2面、ベージュ、八ツ切" :
+        (Beige, TwoPoses, Yatsugiri) -> Yen(1980)
+    | "2ポーズ2面、ベージュ、2L判" :
+        (Beige, TwoPoses, TwoLPrint) -> Yen(1760)
+    | "2ポーズ2面、ベージュ、L判" :
+        (Beige, TwoPoses, LPrint) -> Yen(660)
+    | "3ポーズ3面、ベージュ、四ツ切" :
+        (Beige, ThreePoses, Yotsugiri) -> Yen(4400)
+    | "3ポーズ3面、ベージュ、六ツ切" :
+        (Beige, ThreePoses, Mutsugiri) -> Yen(2420)
+    | "3ポーズ3面、ベージュ、八ツ切は取り扱いなし" :
+        (Beige, ThreePoses, Yatsugiri) -> MountNotOffered
+    | "3ポーズ3面、ベージュ、2L判は取り扱いなし" :
+        (Beige, ThreePoses, TwoLPrint) -> MountNotOffered
+    | "3ポーズ3面、ベージュ、L判は取り扱いなし" :
+        (Beige, ThreePoses, LPrint) -> MountNotOffered
+    | "4ポーズ4面、ベージュ、四ツ切" :
+        (Beige, FourPoses, Yotsugiri) -> Yen(6050)
+    | "4ポーズ4面、ベージュ、六ツ切" :
+        (Beige, FourPoses, Mutsugiri) -> Yen(3190)
+    | "4ポーズ4面、ベージュ、八ツ切は取り扱いなし" :
+        (Beige, FourPoses, Yatsugiri) -> MountNotOffered
+    | "4ポーズ4面、ベージュ、2L判は取り扱いなし" :
+        (Beige, FourPoses, TwoLPrint) -> MountNotOffered
+    | "4ポーズ4面、ベージュ、L判は取り扱いなし" :
+        (Beige, FourPoses, LPrint) -> MountNotOffered
+    | "グリーン台紙は六ツ切のみ: 1ポーズ片面" :
+        (Green, OnePose, Mutsugiri) -> Yen(2750)
+    | "グリーン台紙、六ツ切: 2ポーズ2面" :
+        (Green, TwoPoses, Mutsugiri) -> Yen(3630)
+    | "グリーン台紙、六ツ切: 3ポーズ3面" :
+        (Green, ThreePoses, Mutsugiri) -> Yen(4840)
+    | "グリーン台紙、六ツ切: 4ポーズ4面" :
+        (Green, FourPoses, Mutsugiri) -> Yen(6050)
+    | "グリーン台紙は四ツ切の取り扱いなし" :
+        (Green, OnePose, Yotsugiri) -> MountNotOffered
+    | "グリーン台紙は八ツ切の取り扱いなし" :
+        (Green, OnePose, Yatsugiri) -> MountNotOffered
+    | "グリーン台紙は2L判の取り扱いなし" :
+        (Green, OnePose, TwoLPrint) -> MountNotOffered
+    | "グリーン台紙はL判の取り扱いなし" :
+        (Green, OnePose, LPrint) -> MountNotOffered
+
+example quoteKinenDataFee
+    | "1カットは基本料金に含む" :
+        (1) -> Yen(13200)
+    | "2カットは1つ追加扱い" :
+        (2) -> Yen(19800)
+    | "0カットは注文ではない" :
+        (0) -> InvalidQuantity
+
+example quotePortraitDataFee
+    | "1カットは基本料金に含む" :
+        (1) -> Yen(13200)
+    | "3カットは2つ追加扱い" :
+        (3) -> Yen(26400)
+    | "0カットは注文ではない" :
+        (0) -> InvalidQuantity
+
+example quoteCertificateDataFee
+    | "リクルート写真、メディアコピーなし" :
+        (Recruit, false) -> Yen(6600)
+    | "受験用写真もリクルートと同料金" :
+        (ExamSchool, false) -> Yen(6600)
+    | "ポーズ証明写真、USBコピーあり" :
+        (PoseCertificate, true) -> Yen(9900)

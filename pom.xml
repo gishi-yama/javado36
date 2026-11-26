@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.example</groupId>
+    <artifactId>hoge-souther</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+
+    <properties>
+        <maven.compiler.release>25</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <souther.version>0.5.0</souther.version>
+        <souther.plugin.version>0.1.0</souther.plugin.version>
+        <junit.version>6.1.2</junit.version>
+    </properties>
+
+    <dependencies>
+        <!-- Generated code calls the runtime, so the pom this project publishes says
+             so. The Souther plugin checks that this is the version the model is
+             compiled with rather than adding it. -->
+        <dependency>
+            <groupId>org.souther-lang</groupId>
+            <artifactId>souther-runtime</artifactId>
+            <version>${souther.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Compiles src/main/souther into target/classes, so the jar and the
+                 test compilation read the generated classes without being told to. -->
+            <plugin>
+                <groupId>org.souther-lang</groupId>
+                <artifactId>souther-maven-plugin</artifactId>
+                <version>${souther.plugin.version}</version>
+                <configuration>
+                    <southerVersion>${souther.version}</southerVersion>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals><goal>compile</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.6</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,37 @@
+// What the rules come to, one case at a time. These are checked by the compiler, so
+// `mvn test` is not what finds a row that no longer holds — the build is.
+//
+// `souther examples src/main/souther/*.sou` says how much of the model they cover.
+examples for com.example.hoge_souther
+
+example returnBook
+    | "a loan the desk can take back" :
+        ("Souther in Action", Date("2026-04-01"), 14, Date("2026-04-10"))
+            -> Returned { title = Title("Souther in Action"), lentFor = LoanDays(14) }
+    | "a book back the day it went out" :
+        ("Souther in Action", Date("2026-04-01"), 14, Date("2026-04-01"))
+            -> Returned { title = Title("Souther in Action"), lentFor = LoanDays(14) }
+    | "the shortest loan there is" :
+        ("Souther in Action", Date("2026-04-01"), 1, Date("2026-04-10"))
+            -> Returned { title = Title("Souther in Action"), lentFor = LoanDays(1) }
+    | "and the longest" :
+        ("Souther in Action", Date("2026-04-01"), 28, Date("2026-04-10"))
+            -> Returned { title = Title("Souther in Action"), lentFor = LoanDays(28) }
+    | "a day under the shortest is not a loan period" :
+        ("Souther in Action", Date("2026-04-01"), 0, Date("2026-04-10"))
+            -> NotALoanPeriod
+    | "nor a day over the longest" :
+        ("Souther in Action", Date("2026-04-01"), 29, Date("2026-04-10"))
+            -> NotALoanPeriod
+    | "an empty title is not a title" :
+        ("", Date("2026-04-01"), 14, Date("2026-04-10"))
+            -> NoTitle
+    | "one character is a title" :
+        ("S", Date("2026-04-01"), 14, Date("2026-04-10"))
+            -> Returned { title = Title("S"), lentFor = LoanDays(14) }
+    | "a book cannot come back the day before it went out" :
+        ("Souther in Action", Date("2026-04-02"), 14, Date("2026-04-01"))
+            -> ReturnedBeforeItWentOut
+    | "nor a week before" :
+        ("Souther in Action", Date("2026-04-10"), 14, Date("2026-04-03"))
+            -> ReturnedBeforeItWentOut

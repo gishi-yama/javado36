@@ -1,0 +1,44 @@
+// A library desk takes a book back. What is left to decide is whether what the
+// desk was handed is a loan at all.
+//
+// Every rule the desk works by is written once, where the value is built: a title
+// is not empty, a loan runs between one and twenty-eight days, and a book cannot
+// come back before it went out. Nothing downstream checks any of them again.
+module com.example.hoge_souther exposing
+    ( Title, LoanDays, Returned
+    , NoTitle, NotALoanPeriod, ReturnedBeforeItWentOut
+    , returnBook
+    )
+
+data Title = String
+    invariant String.length(value) >= 1
+
+data LoanDays = Int
+    invariant value >= 1 && value <= 28
+
+data Returned =
+    { title: Title
+    , lentFor: LoanDays
+    }
+
+// The three ways the desk's own input is not a loan. They are cases of the answer
+// and not exceptions, so a caller reads them in a `match` — or, from Java, in a
+// `switch` the compiler checks for exhaustiveness.
+data NoTitle
+data NotALoanPeriod
+data ReturnedBeforeItWentOut
+
+// What the desk types is what comes in: bare String, Date and Int. The behavior
+// builds the model's own values out of them, and every way that can fail is one
+// of the cases it answers with.
+behavior returnBook : (title: String, borrowedOn: Date, days: Int, returnedOn: Date)
+    -> Returned | NoTitle | NotALoanPeriod | ReturnedBeforeItWentOut
+    constructs Returned, Title, LoanDays
+
+let returnBook (title, borrowedOn, days, returnedOn) = {
+    guard Title(title) as name else NoTitle
+    guard LoanDays(days) as lent else NotALoanPeriod
+    guard borrowedOn <= returnedOn else ReturnedBeforeItWentOut
+
+    Returned { title = name, lentFor = lent }
+}

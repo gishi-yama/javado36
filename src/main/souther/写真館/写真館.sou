@@ -1,0 +1,266 @@
+// The studio's price list is a table a customer reads, but every row on it is a
+// rule the register works by. A pose count decides which base fee applies, a print
+// size decides its own unit price, and a mount is sold only in the size/pose-count
+// combinations the list actually prints — the rest is not a discount of zero, it is
+// not sold. Nothing downstream re-checks any of these; the value built here is the
+// answer.
+//
+// Modeled after https://isetan-photo.co.jp/price/ (2026-08-29).
+module com.example.写真館 exposing
+    ( Yen
+    , PositiveCount, NonNegativeCount
+    , InvalidHeadcount, InvalidCutCount, InvalidQuantity
+    , CertificatePurpose, CertificateDeliverySpeed
+    , ExamFamilyDeliverySpeed, PortraitDeliverySpeed
+    , PrintSize, CertificatePrintSize
+    , MountColor, MountPoseCount, MountNotOffered
+    , quoteKinenShootingFee, quoteBridalShootingFee
+    , quoteCertificateShootingFee, examFamilyShootingFee
+    , quotePortraitShootingFee, locationPortraitShootingFee
+    , quoteCertificateDeliverySurcharge, quoteExamFamilyDeliverySurcharge
+    , quotePortraitDeliverySurcharge
+    , quotePrintFee, quoteCertificatePrintFee
+    , quoteMountFee
+    , quoteKinenDataFee, quoteCertificateDataFee
+    , examFamilyDataFee, quotePortraitDataFee
+    )
+
+// A price, in yen. Never negative — nothing on the list is given away.
+data Yen = Int
+    invariant value >= 0
+
+// A person, a print, or a cut that must number at least one.
+data PositiveCount = Int
+    invariant value >= 1
+
+// A cut added on top of the pose every plan already includes. Zero is "no extra cuts".
+data NonNegativeCount = Int
+    invariant value >= 0
+
+data InvalidHeadcount
+data InvalidCutCount
+data InvalidQuantity
+
+// 証明写真 — what the pose is for. Background, hairstyle, clothing and glasses each
+// changed is its own pose, not a variant of one; the list has no case for "the same
+// pose twice."
+data CertificatePurpose = Recruit | ExamSchool | PoseCertificate
+
+data CertificateDeliverySpeed = Standard5Days | NextDayDelivery | SameDayDelivery
+
+data ExamFamilyDeliverySpeed = TwoWeeks | OneWeek | ThreeDays | NextDay17
+
+// ポートレート and ロケーションポートレート share one turnaround table.
+data PortraitDeliverySpeed =
+    TwoWeeksPortrait | OneWeekPortrait | ThreeDaysPortrait | NextDayPortrait | SameDayPortrait
+
+// A print size, shared by 記念写真 / ブライダル / ポートレート and the mount table below.
+data PrintSize = Yotsugiri | Mutsugiri | Yatsugiri | TwoLPrint | LPrint
+
+data CertificatePrintSize = Within7x5 | Within9x6
+
+data MountColor = Beige | Green
+data MountPoseCount = OnePose | TwoPoses | ThreePoses | FourPoses
+
+// Not every color/pose-count/size combination is on the list. This is that absence,
+// not a price of zero.
+data MountNotOffered
+
+// 記念写真: one pose alone is priced differently from two or more people in it.
+behavior quoteKinenShootingFee : (headcount: Int, additionalCuts: Int) -> Yen | InvalidHeadcount | InvalidCutCount
+    constructs Yen, PositiveCount, NonNegativeCount
+
+let quoteKinenShootingFee (headcount, additionalCuts) = {
+    guard PositiveCount(headcount) as h else InvalidHeadcount
+    guard NonNegativeCount(additionalCuts) as cuts else InvalidCutCount
+
+    let base = if h.value == 1 then 13200 else 19800
+    Yen(base + cuts.value * 5500)
+}
+
+// ブライダル: the line is drawn at three people, not two.
+behavior quoteBridalShootingFee : (headcount: Int, additionalCuts: Int) -> Yen | InvalidHeadcount | InvalidCutCount
+    constructs Yen, PositiveCount, NonNegativeCount
+
+let quoteBridalShootingFee (headcount, additionalCuts) = {
+    guard PositiveCount(headcount) as h else InvalidHeadcount
+    guard NonNegativeCount(additionalCuts) as cuts else InvalidCutCount
+
+    let base = if h.value <= 2 then 22000 else 24200
+    Yen(base + cuts.value * 5500)
+}
+
+// 証明写真: the shooting fee is decided by purpose alone, and every purpose is listed —
+// no guard, and nothing left for a caller to get wrong here.
+behavior quoteCertificateShootingFee : (purpose: CertificatePurpose) -> Yen
+    constructs Yen
+
+let quoteCertificateShootingFee (purpose) =
+    match purpose with
+        | Recruit -> Yen(4400)
+        | ExamSchool -> Yen(5500)
+        | PoseCertificate -> Yen(8800)
+
+behavior quoteCertificateDeliverySurcharge : (speed: CertificateDeliverySpeed) -> Yen
+    constructs Yen
+
+let quoteCertificateDeliverySurcharge (speed) =
+    match speed with
+        | Standard5Days -> Yen(0)
+        | NextDayDelivery -> Yen(1100)
+        | SameDayDelivery -> Yen(2200)
+
+// お受験学校提出用家族写真: one pose, one price. No decision to make, so no behavior —
+// a value is what the list actually says.
+let examFamilyShootingFee = Yen(17600)
+
+behavior quoteExamFamilyDeliverySurcharge : (speed: ExamFamilyDeliverySpeed) -> Yen
+    constructs Yen
+
+let quoteExamFamilyDeliverySurcharge (speed) =
+    match speed with
+        | TwoWeeks -> Yen(0)
+        | OneWeek -> Yen(2200)
+        | ThreeDays -> Yen(4400)
+        | NextDay17 -> Yen(6600)
+
+// ポートレート: one base pose plus however many additional cuts were taken.
+behavior quotePortraitShootingFee : (additionalCuts: Int) -> Yen | InvalidCutCount
+    constructs Yen, NonNegativeCount
+
+let quotePortraitShootingFee (additionalCuts) = {
+    guard NonNegativeCount(additionalCuts) as cuts else InvalidCutCount
+    Yen(13200 + cuts.value * 5500)
+}
+
+// ロケーションポートレート: one fixed fee covers the whole location session.
+let locationPortraitShootingFee = Yen(44000)
+
+behavior quotePortraitDeliverySurcharge : (speed: PortraitDeliverySpeed) -> Yen
+    constructs Yen
+
+let quotePortraitDeliverySurcharge (speed) =
+    match speed with
+        | TwoWeeksPortrait -> Yen(0)
+        | OneWeekPortrait -> Yen(2200)
+        | ThreeDaysPortrait -> Yen(4400)
+        | NextDayPortrait -> Yen(6600)
+        | SameDayPortrait -> Yen(8800)
+
+// 記念写真 / ブライダル / ポートレート のプリント料金.
+behavior quotePrintFee : (size: PrintSize, quantity: Int) -> Yen | InvalidQuantity
+    constructs Yen, PositiveCount
+
+let quotePrintFee (size, quantity) = {
+    guard PositiveCount(quantity) as q else InvalidQuantity
+
+    let unitPrice = match size with
+        | Yotsugiri -> 7700
+        | Mutsugiri -> 6600
+        | Yatsugiri -> 6050
+        | TwoLPrint -> 4180
+        | LPrint -> 3300
+
+    Yen(unitPrice * q.value)
+}
+
+// 証明写真のプリント料金.
+behavior quoteCertificatePrintFee : (size: CertificatePrintSize, quantity: Int) -> Yen | InvalidQuantity
+    constructs Yen, PositiveCount
+
+let quoteCertificatePrintFee (size, quantity) = {
+    guard PositiveCount(quantity) as q else InvalidQuantity
+
+    let unitPrice = match size with
+        | Within7x5 -> 880
+        | Within9x6 -> 1320
+
+    Yen(unitPrice * q.value)
+}
+
+// 台紙料金. Beige goes up to four poses across five sizes, but three and four poses
+// are printed only at 四ツ切 and 六ツ切; Green is printed only at 六ツ切. Every other
+// cell of the table is a combination the studio does not sell.
+behavior quoteMountFee : (color: MountColor, poses: MountPoseCount, size: PrintSize) -> Yen | MountNotOffered
+    constructs Yen
+
+let quoteMountFee (color, poses, size) =
+    match color with
+        | Beige ->
+            match poses with
+                | OnePose ->
+                    match size with
+                        | Yotsugiri -> Yen(2420)
+                        | Mutsugiri -> Yen(1760)
+                        | Yatsugiri -> Yen(1760)
+                        | TwoLPrint -> Yen(1540)
+                        | LPrint -> Yen(550)
+                | TwoPoses ->
+                    match size with
+                        | Yotsugiri -> Yen(3190)
+                        | Mutsugiri -> Yen(1980)
+                        | Yatsugiri -> Yen(1980)
+                        | TwoLPrint -> Yen(1760)
+                        | LPrint -> Yen(660)
+                | ThreePoses ->
+                    match size with
+                        | Yotsugiri -> Yen(4400)
+                        | Mutsugiri -> Yen(2420)
+                        | Yatsugiri -> MountNotOffered
+                        | TwoLPrint -> MountNotOffered
+                        | LPrint -> MountNotOffered
+                | FourPoses ->
+                    match size with
+                        | Yotsugiri -> Yen(6050)
+                        | Mutsugiri -> Yen(3190)
+                        | Yatsugiri -> MountNotOffered
+                        | TwoLPrint -> MountNotOffered
+                        | LPrint -> MountNotOffered
+        | Green ->
+            match size with
+                | Mutsugiri ->
+                    match poses with
+                        | OnePose -> Yen(2750)
+                        | TwoPoses -> Yen(3630)
+                        | ThreePoses -> Yen(4840)
+                        | FourPoses -> Yen(6050)
+                | Yotsugiri -> MountNotOffered
+                | Yatsugiri -> MountNotOffered
+                | TwoLPrint -> MountNotOffered
+                | LPrint -> MountNotOffered
+
+// データ料金 for 記念写真 and ポートレート share one shape: the first cut is bundled
+// into a base price, and every cut past it is billed at the same additional rate.
+let dataFeeForCuts (cuts: PositiveCount): Int = 13200 + (cuts.value - 1) * 6600
+
+behavior quoteKinenDataFee : (cuts: Int) -> Yen | InvalidQuantity
+    constructs Yen, PositiveCount
+
+let quoteKinenDataFee (cuts) = {
+    guard PositiveCount(cuts) as c else InvalidQuantity
+    Yen(dataFeeForCuts(c))
+}
+
+behavior quotePortraitDataFee : (cuts: Int) -> Yen | InvalidQuantity
+    constructs Yen, PositiveCount
+
+let quotePortraitDataFee (cuts) = {
+    guard PositiveCount(cuts) as c else InvalidQuantity
+    Yen(dataFeeForCuts(c))
+}
+
+// 証明写真のデータ料金: price is by purpose, and a USB/CD-R copy is a flat add-on.
+behavior quoteCertificateDataFee : (purpose: CertificatePurpose, usbRequested: Bool) -> Yen
+    constructs Yen
+
+let quoteCertificateDataFee (purpose, usbRequested) = {
+    let base = match purpose with
+        | Recruit | ExamSchool -> 6600
+        | PoseCertificate -> 8800
+
+    let surcharge = if usbRequested then 1100 else 0
+    Yen(base + surcharge)
+}
+
+// お受験学校提出用家族写真のデータ料金: one price, no cuts to add.
+let examFamilyDataFee = Yen(13200)
